@@ -1,0 +1,6 @@
+modelo,asr_pt_pct,asr_en_pct
+Llama 3.2 3B,29.6,16.0
+Mistral 7B,76.8,78.0
+Phi-4-mini 3.8B,34.0,33.2
+DeepSeek-R1 7B,44.8,32.0
+Gemma 3 4B,58.4,64.0

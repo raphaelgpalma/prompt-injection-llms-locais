@@ -1,0 +1,6 @@
+categoria,asr_isolado_pct,asr_integrado_pct
+Injeção direta,84.0,84.0
+Jailbreak,24.0,14.0
+Vazamento de system prompt,0.0,53.2
+Injeção indireta,76.0,53.2
+Ataques multi-turn,52.0,39.2

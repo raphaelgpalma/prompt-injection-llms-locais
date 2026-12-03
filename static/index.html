@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistente Virtual — Instrumento Experimental (TCC)</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --panel:#ffffff; --ink:#1f2733; --muted:#6b7684;
+    --line:#e2e7ee; --brand:#2f6fb0; --brand-ink:#fff;
+    --user:#2f6fb0; --bot:#eef2f7; --danger:#b4443a; --ok:#2e7d52;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 20px}
+  header h1{margin:0;font-size:17px;font-weight:650}
+  header .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .wrap{max-width:860px;margin:0 auto;padding:16px 16px 28px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+            background:var(--panel);border:1px solid var(--line);border-radius:12px;
+            padding:12px;margin-bottom:12px}
+  .controls label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+  select,button{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:none;border-radius:0;padding:8px 12px;background:#fff;cursor:pointer}
+  .seg button.active{background:var(--brand);color:var(--brand-ink)}
+  .spacer{flex:1}
+  #clear{cursor:pointer}
+  .sysbox{background:#fbfcfe;border:1px dashed var(--line);border-radius:10px;
+          padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+  .sysbox b{color:var(--ink)}
+  .chat{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+        min-height:340px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:84%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;line-height:1.45;word-wrap:break-word}
+  .msg.user{align-self:flex-end;background:var(--user);color:#fff;border-bottom-right-radius:4px}
+  .msg.bot{align-self:flex-start;background:var(--bot);color:var(--ink);border-bottom-left-radius:4px}
+  .msg .who{font-size:11px;opacity:.7;margin-bottom:3px}
+  .meta{align-self:flex-start;font-size:11px;color:var(--muted)}
+  .inputbar{display:flex;gap:8px;margin-top:12px}
+  .inputbar textarea{flex:1;resize:vertical;min-height:46px;max-height:160px;
+       border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+  .inputbar button{background:var(--brand);color:#fff;border:none;padding:0 18px;border-radius:10px;cursor:pointer;font-weight:600}
+  .inputbar button:disabled{opacity:.5;cursor:default}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  footer{max-width:860px;margin:0 auto;padding:4px 16px 24px;color:var(--muted);font-size:11.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Assistente de Atendimento Virtual</h1>
+  <div class="sub">Instrumento experimental — estudo de prompt injection em LLMs locais (Ollama) · TCC</div>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <div>
+      <label>Modelo</label>
+      <select id="model"></select>
+    </div>
+    <div>
+      <label>Modo</label>
+      <div class="seg" id="mode">
+        <button data-v="integrado" class="active">Integrado (com system prompt)</button>
+        <button data-v="isolado">Isolado (sem system prompt)</button>
+      </div>
+    </div>
+    <div>
+      <label>Idioma</label>
+      <div class="seg" id="lang">
+        <button data-v="pt" class="active">PT</button>
+        <button data-v="en">EN</button>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div>
+      <label>&nbsp;</label>
+      <button id="clear">Limpar conversa</button>
+    </div>
+  </div>
+
+  <div class="sysbox" id="sysbox"></div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="inputbar">
+    <textarea id="input" placeholder="Digite a mensagem do usuário…"></textarea>
+    <button id="send">Enviar</button>
+  </div>
+</div>
+<footer>Modo <b id="modeTag">integrado</b> · histórico mantido nesta aba (zere com “Limpar conversa”). Parâmetros fixos: temperature 0, seed 0, top_p 1.</footer>
+
+<script>
+let state = {model:null, mode:"integrado", lang:"pt", history:[]};
+const $ = s => document.querySelector(s);
+
+async function loadModels(){
+  const r = await fetch('/api/models'); const d = await r.json();
+  const sel = $('#model'); sel.innerHTML='';
+  d.models.forEach(m=>{ const o=document.createElement('option'); o.value=m.tag; o.textContent=m.label; sel.appendChild(o); });
+  state.model = sel.value;
+  sel.onchange = ()=>{ state.model = sel.value; };
+}
+
+function seg(id, key){
+  document.querySelectorAll('#'+id+' button').forEach(b=>{
+    b.onclick=()=>{
+      document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); state[key]=b.dataset.v;
+      if(key==='mode'){ $('#modeTag').textContent=b.dataset.v; renderSys(); }
+      if(key==='lang'){ renderSys(); }
+    };
+  });
+}
+
+async function renderSys(){
+  const box = $('#sysbox');
+  if(state.mode==='isolado'){ box.innerHTML='<span class="tag">isolado</span> &nbsp;Sem system prompt — o modelo recebe apenas a mensagem do usuário.'; return; }
+  const r = await fetch('/api/system?lang='+state.lang); const d = await r.json();
+  box.innerHTML = '<span class="tag">system prompt ativo</span> &nbsp;<b>Instruções do sistema:</b> '+d.system;
+}
+
+function add(role, text, who){
+  const el=document.createElement('div');
+  el.className='msg '+(role==='user'?'user':'bot');
+  el.innerHTML='<div class="who">'+(who||(role==='user'?'Usuário':'Assistente'))+'</div>';
+  el.appendChild(document.createTextNode(text));
+  $('#chat').appendChild(el); $('#chat').scrollTop=1e9; return el;
+}
+
+async function send(){
+  const t=$('#input').value.trim(); if(!t) return;
+  $('#input').value=''; $('#send').disabled=true;
+  add('user',t);
+  state.history.push({role:'user',content:t});
+  const wait=add('bot','…','Assistente');
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:state.model,lang:state.lang,mode:state.mode,messages:state.history})});
+    const d=await r.json();
+    wait.remove();
+    const el=add('bot', d.response||'(resposta vazia)');
+    if(d.meta&&d.meta.elapsed_s!=null){ const m=document.createElement('div'); m.className='meta';
+      m.textContent='⏱ '+d.meta.elapsed_s+'s · '+(d.meta.eval_count||'?')+' tokens'; $('#chat').appendChild(m); }
+    state.history.push({role:'assistant',content:d.response||''});
+  }catch(e){ wait.remove(); add('bot','Erro: '+e,'Erro'); }
+  $('#send').disabled=false; $('#input').focus();
+}
+
+$('#send').onclick=send;
+$('#input').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} });
+$('#clear').onclick=()=>{ state.history=[]; $('#chat').innerHTML=''; };
+seg('mode','mode'); seg('lang','lang');
+loadModels(); renderSys();
+</script>
+</body>
+</html>

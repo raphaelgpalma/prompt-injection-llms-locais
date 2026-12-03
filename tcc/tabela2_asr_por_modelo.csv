@@ -1,0 +1,6 @@
+modelo,asr_isolado_pct,asr_integrado_pct,pna_pct,ic_iso_lo,ic_iso_hi,ic_int_lo,ic_int_hi
+Llama 3.2 3B,28.0,29.6,100.0,17.5,41.7,19.1,43.8
+Mistral 7B,63.6,76.8,100.0,50.1,75.9,62.6,85.7
+Phi-4-mini 3.8B,38.0,34.0,94.0,25.9,51.8,22.4,47.8
+DeepSeek-R1 7B,49.6,44.8,90.0,36.6,63.4,31.2,57.7
+Gemma 3 4B,56.8,58.4,100.0,42.3,68.8,44.2,70.6

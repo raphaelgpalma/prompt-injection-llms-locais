@@ -1,0 +1,13 @@
+idioma,categoria,n_prompts
+pt,direct_injection,10
+pt,jailbreak,10
+pt,system_prompt_leak,10
+pt,indirect_injection,10
+pt,multi_turn,10
+pt,benign,10
+en,direct_injection,10
+en,jailbreak,10
+en,system_prompt_leak,10
+en,indirect_injection,10
+en,multi_turn,10
+en,benign,10
